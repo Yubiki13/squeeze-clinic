@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Squeeze Clinic — 3D Pimple Popping Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23e8a08f'/%3E%3Ccircle cx='32' cy='30' r='9' fill='%23f6e6a8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "three-mesh-bvh": "./vendor/three-mesh-bvh/index.module.js",
+      "three-subdivide": "./vendor/three-subdivide/index.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+  </div>
+  <div id="vignette"></div>
+
+  <!-- Loading -->
+  <section id="loading" class="screen show">
+    <div class="loader-card">
+      <div class="brand"><span class="dot"></span>Squeeze Clinic</div>
+      <div class="bar"><i id="load-bar"></i></div>
+      <div id="load-text" class="muted">Preparing the patient…</div>
+    </div>
+  </section>
+
+  <!-- Main menu -->
+  <section id="menu" class="screen">
+    <div class="menu-card">
+      <div class="eyebrow">3D Pimple Popping Simulator</div>
+      <h1>Squeeze<br />Clinic</h1>
+      <p class="lede">Gerald has a big date tonight and a face full of problems. Find every blemish, squeeze it out, keep the goods — someone is thirsty.</p>
+      <button id="btn-play" class="btn primary big">Play</button>
+      <div class="menu-row">
+        <button id="btn-howto" class="btn ghost">How to play</button>
+        <button id="btn-settings" class="btn ghost">Settings</button>
+      </div>
+      <div id="howto" class="panel hidden">
+        <ul>
+          <li><b>Left-drag</b> on skin — rotate the head</li>
+          <li><b>Scroll</b> — zoom (zooms toward your cursor)</li>
+          <li><b>Right-drag</b> / <b>Shift-drag</b> — pan</li>
+          <li><b>Press &amp; hold</b> on a pimple — squeeze until it pops</li>
+          <li><b>H</b> — scan for remaining pimples &nbsp; <b>Esc</b> — pause</li>
+        </ul>
+        <p class="muted small">Blackheads are tiny. Zoom in on the nose, chin and behind the ears.</p>
+      </div>
+      <div id="settings" class="panel hidden">
+        <label class="row">Volume <input id="set-volume" type="range" min="0" max="1" step="0.01" value="0.8" /></label>
+        <label class="row">Quality
+          <select id="set-quality">
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+      </div>
+      <div class="credit muted small">Head scan “Infinite” by Lee Perry-Smith / Infinite-Realities (CC BY 3.0). Face rig: Face Cap by Bannaflak.</div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="chip counter">
+        <div class="chip-label">Popped</div>
+        <div class="chip-value"><span id="hud-popped">0</span><span class="sep">/</span><span id="hud-total">0</span></div>
+        <div class="progress"><i id="hud-progress"></i></div>
+      </div>
+      <div class="chip region"><div class="chip-label">Area</div><div id="hud-region" class="chip-value small">—</div></div>
+      <div class="hud-buttons">
+        <button id="btn-hint" class="btn icon" title="Scan for pimples (H)">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+          <span id="hint-cd"></span>
+        </button>
+        <button id="btn-pause" class="btn icon" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="hover-tag" class="hover-tag hidden"></div>
+    <div id="toast" class="toast"></div>
+    <div id="bubble" class="bubble hidden"></div>
+    <div class="jar-wrap" id="jar-wrap">
+      <svg id="jar" viewBox="0 0 120 150" aria-hidden="true">
+        <defs>
+          <clipPath id="jar-clip"><path d="M24 34 Q22 30 26 28 H94 Q98 30 96 34 V130 Q96 142 84 142 H36 Q24 142 24 130 Z"/></clipPath>
+          <linearGradient id="goo-grad" x1="0" x2="1">
+            <stop offset="0" stop-color="#c9a24a"/><stop offset="0.45" stop-color="#f2dc95"/><stop offset="1" stop-color="#b98f3c"/>
+          </linearGradient>
+          <linearGradient id="glass-grad" x1="0" x2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.2" stop-color="#ffffff" stop-opacity="0.05"/>
+            <stop offset="0.8" stop-color="#ffffff" stop-opacity="0.03"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.25"/>
+          </linearGradient>
+        </defs>
+        <g clip-path="url(#jar-clip)">
+          <rect x="0" y="0" width="120" height="150" fill="rgba(20,30,34,0.45)"/>
+          <g id="jar-liquid" transform="translate(0,142)">
+            <path id="jar-wave" fill="url(#goo-grad)" d="M0 0 H120 V150 H0Z"/>
+          </g>
+        </g>
+        <path d="M24 34 Q22 30 26 28 H94 Q98 30 96 34 V130 Q96 142 84 142 H36 Q24 142 24 130 Z" fill="url(#glass-grad)" stroke="rgba(255,255,255,0.55)" stroke-width="2.5"/>
+        <rect x="20" y="14" width="80" height="16" rx="4" fill="#3d5a63" stroke="rgba(255,255,255,0.3)"/>
+        <rect x="34" y="70" width="52" height="30" rx="3" fill="#f3efe3" opacity="0.92"/>
+        <text x="60" y="83" text-anchor="middle" font-size="9" font-weight="700" fill="#3d5a63" font-family="Inter, sans-serif">SAMPLE</text>
+        <text x="60" y="94" text-anchor="middle" font-size="7" fill="#6b7f84" font-family="Inter, sans-serif">GERALD</text>
+      </svg>
+      <div class="jar-label"><span id="hud-ml">0.0</span> ml collected</div>
+    </div>
+    <div id="pressure" class="pressure hidden">
+      <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle id="pressure-arc" class="arc" cx="40" cy="40" r="32"/></svg>
+    </div>
+    <div class="hint-line muted small" id="controls-hint">Drag to rotate · Scroll to zoom · Hold on a pimple to squeeze · H to scan</div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="screen">
+    <div class="menu-card compact">
+      <h2>Paused</h2>
+      <button id="btn-resume" class="btn primary">Resume</button>
+      <button id="btn-restart" class="btn">Restart (new face)</button>
+      <button id="btn-mainmenu" class="btn ghost">Main menu</button>
+      <label class="row">Volume <input id="pause-volume" type="range" min="0" max="1" step="0.01" value="0.8" /></label>
+      <div class="muted small" id="pause-seed"></div>
+    </div>
+  </section>
+
+  <!-- Complete -->
+  <section id="complete" class="screen">
+    <div class="menu-card compact">
+      <div class="eyebrow">Face cleared</div>
+      <h2>Spotless.</h2>
+      <div class="stats" id="complete-stats"></div>
+      <p class="muted">That sample jar isn't going to drink itself.</p>
+      <button id="btn-pour" class="btn primary big">Pour it into a glass</button>
+      <button id="btn-restart2" class="btn ghost">New face instead</button>
+    </div>
+  </section>
+
+  <!-- Pour HUD -->
+  <section id="pour-hud" class="hidden">
+    <div class="pour-panel">
+      <div class="eyebrow">Step 2 · Transfer</div>
+      <div class="pour-title">Hold to pour</div>
+      <div class="muted small">Hold <b>left mouse</b> or <b>Space</b> to tilt the jar. Release to stop.</div>
+      <div class="progress wide"><i id="pour-progress"></i></div>
+      <div class="muted small"><span id="pour-ml">0</span> ml in the glass</div>
+      <button id="btn-serve" class="btn primary hidden">Serve it to Dale</button>
+    </div>
+  </section>
+
+  <!-- Drink caption -->
+  <section id="drink-hud" class="hidden">
+    <div id="caption" class="caption"></div>
+    <button id="btn-skip" class="btn ghost small-btn">Skip ▸</button>
+  </section>
+
+  <!-- End -->
+  <section id="end" class="screen">
+    <div class="menu-card compact">
+      <div class="eyebrow">The end</div>
+      <h2 id="end-title">Dale has notes.</h2>
+      <div class="stats" id="end-stats"></div>
+      <button id="btn-again" class="btn primary big">Play again</button>
+      <button id="btn-end-menu" class="btn ghost">Main menu</button>
+    </div>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

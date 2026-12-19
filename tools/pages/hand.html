@@ -1,0 +1,28 @@
+<!doctype html><html><body style="margin:0;background:#333">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const r = new THREE.WebGLRenderer({antialias:true}); r.setSize(1280,800); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture; s.background=new THREE.Color(0x444444);
+s.add(new THREE.DirectionalLight(0xffffff,2).translateX(1).translateY(2).translateZ(1.5));
+const cam = new THREE.PerspectiveCamera(30, 1.6, 0.01, 10);
+const g = await new GLTFLoader().loadAsync('/assets/models/hand_right.glb');
+const root = g.scene; s.add(root);
+const J = (n)=>root.getObjectByName(n);
+const fingers=['thumb','index-finger','middle-finger','ring-finger','pinky-finger'];
+const segs=(f)=> f==='thumb'?['metacarpal','phalanx-proximal','phalanx-distal','tip']:['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'];
+root.updateMatrixWorld(true);
+for (const f of fingers){ let prev=J('wrist'); for(const sg of segs(f)){ const j=J(`${f}-${sg}`); prev.attach(j); prev=j; } }
+const rest = {}; root.traverse(o=>{ if(o.isBone) rest[o.name]=o.quaternion.clone(); });
+root.traverse(o=>{ if(o.isMesh||o.isSkinnedMesh){ o.material=new THREE.MeshStandardMaterial({color:0xd9a58c, roughness:0.6}); o.frustumCulled=false; console.log('mesh', o.type, o.name);} });
+const ax = new THREE.AxesHelper(0.05); J('wrist').add(ax);
+for (const n of ['index-finger-phalanx-proximal','thumb-metacarpal']) J(n).add(new THREE.AxesHelper(0.025));
+s.add(new THREE.AxesHelper(0.2));
+window.pose = (p)=>{ for(const [name, e] of Object.entries(p)){ const j=J(name); j.quaternion.copy(rest[name]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0],e[1],e[2]))); } };
+window.view = (az,el=0.2,d=0.45)=>{ cam.position.set(Math.sin(az)*Math.cos(el)*d, Math.sin(el)*d, Math.cos(az)*Math.cos(el)*d); cam.lookAt(0.02,-0.02,0); r.render(s,cam); };
+window.addCyl=(x,y,z,r,rx=0,ry=0,rz=0)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.12,40),new THREE.MeshStandardMaterial({color:0x88aacc,transparent:true,opacity:0.6})); c.position.set(x,y,z); c.rotation.set(rx,ry,rz); s.add(c); };
+window.J=J; window.THREE=THREE; window.s=s; window.root=root;
+view(0); window.ready=true;
+</script></body></html>

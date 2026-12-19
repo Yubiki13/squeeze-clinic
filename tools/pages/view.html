@@ -1,0 +1,34 @@
+<!doctype html><html><body style="margin:0;background:#222">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const r = new THREE.WebGLRenderer({antialias:true}); r.setSize(1280,800); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+console.log('GL', r.getContext().getParameter(r.getContext().VERSION), r.getContext().getExtension('WEBGL_debug_renderer_info') && r.getContext().getParameter(0x9246));
+const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture;
+const cam = new THREE.PerspectiveCamera(30, 1.6, 0.01, 100);
+const ktx = new KTX2Loader().setTranscoderPath('/vendor/three/examples/jsm/libs/basis/').detectSupport(r);
+const L = new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+const tl = new THREE.TextureLoader();
+const a = await L.loadAsync('/assets/models/LeePerrySmith.glb');
+const lee = a.scene.getObjectByName('LeePerrySmith');
+const col = tl.load('/assets/models/Map-COL.jpg'); col.colorSpace='srgb'; 
+const nrm = tl.load('/assets/models/Infinite-Level_02_Tangent_SmoothUV.jpg'); 
+lee.material = new THREE.MeshStandardMaterial({map:col, normalMap:nrm, roughness:0.6});
+s.add(lee); lee.position.x=-5;
+const b = await L.loadAsync('/assets/models/facecap.glb');
+const fc = b.scene.children[0]; s.add(fc); fc.position.x=5;
+const bb = new THREE.Box3().setFromObject(fc); console.log('facecap box', JSON.stringify(bb));
+fc.traverse(o=>{ if(o.isMesh) console.log('fc mesh', o.name, o.material.type, !!o.material.map, o.morphTargetDictionary && Object.keys(o.morphTargetDictionary).join(','))});
+
+const mkGrid=(rotY)=>{ const g=new THREE.Group(); const m=new THREE.LineBasicMaterial({color:0x00ff00,depthTest:false,transparent:true,opacity:0.5}); const m2=new THREE.LineBasicMaterial({color:0xff0000,depthTest:false});
+ for(let v=-4;v<=4.001;v+=0.5){ const mm=Math.abs(v%1)<0.01?m2:m; g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4.5,v,0),new THREE.Vector3(4.5,v,0)]),mm)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(v,-4.5,0),new THREE.Vector3(v,4.5,0)]),mm)); }
+ g.rotation.y=rotY; g.position.x=-5; g.renderOrder=10; return g; };
+window.gridF=mkGrid(0); window.gridS=mkGrid(Math.PI/2); s.add(gridF); s.add(gridS); gridS.visible=false;
+window.setView = (az,tx=0,d=28,ty=1)=>{ cam.position.set(tx+Math.sin(az)*d, ty, Math.cos(az)*d); cam.lookAt(tx,ty,0); r.render(s,cam); };
+setView(0); window.ready=true;
+</script></body></html>
