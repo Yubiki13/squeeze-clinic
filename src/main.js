@@ -5,6 +5,7 @@ import { makeRng, randomSeed } from './core/rng.js';
 import { Audio } from './core/audio.js';
 import { Patient } from './face/Patient.js';
 import { PopController } from './face/popping.js';
+import { Extractor } from './face/Extractor.js';
 import { GooSystem } from './fx/goo.js';
 import { FaceScene } from './scenes/FaceScene.js';
 import { PourScene } from './scenes/PourScene.js';
@@ -27,7 +28,8 @@ const patient = new Patient(assets.head, assets.headTex);
 const face = new FaceScene(engine, patient);
 const goo = new GooSystem(face.scene, patient, audio);
 goo.camera = face.camera;
-const pop = new PopController({ patient, face, goo, audio, ui, stage: $('stage') });
+const extractor = new Extractor(face.scene);
+const pop = new PopController({ patient, face, goo, audio, ui, stage: $('stage'), extractor });
 const pour = new PourScene(engine, assets, audio);
 const drink = new DrinkScene(engine, assets, audio);
 
@@ -37,15 +39,16 @@ const game = {
   hintCd: 0, completeTimer: -1, poured: 0,
 };
 
+let difficulty = 18;
 function newFace(seed = randomSeed()) {
   game.seed = seed;
   goo.clear(); pop.reset();
-  patient.newFace(makeRng(seed));
+  patient.newFace(makeRng(seed), difficulty);
   game.popped = 0; game.total = patient.pimples.length; game.ml = 0;
   game.totalMl = patient.pimples.reduce((s, p) => s + p.volume, 0);
   game.elapsed = 0; game.hintCd = 0; game.completeTimer = -1;
   ui.counter(0, game.total); ui.ml(0); ui.jarFill(0); ui.hintCooldown(0);
-  $('pause-seed').textContent = `Face #${seed}`;
+  $('pause-seed').textContent = `${{ 10: 'Easy', 18: 'Medium', 27: 'Hard' }[difficulty] || ''} · Face #${seed}`;
 }
 
 function setState(s) {
@@ -67,13 +70,15 @@ function setState(s) {
   $('stage').style.cursor = playing ? 'grab' : 'default';
 }
 
-function startGame(seed) {
+function startGame(seed, count) {
+  if (count) difficulty = count;
   audio.init();
   newFace(seed);
   face.resetCamera();
   game.startTime = performance.now();
   setState('playing');
-  ui.toast(`${game.total} blemishes found on Gerald. Get squeezing.`, 2600);
+  pop.setLoop('small');
+  ui.toast(`${game.total} blemishes on Gerald. Zoom in and get the extractor on them.`, 3000);
   setTimeout(() => { ui.el.controlsHint.style.opacity = '0'; }, 9000);
   ui.el.controlsHint.style.opacity = '1';
 }
@@ -134,8 +139,8 @@ function endScreen() {
 }
 
 // ---------------------------------------------------------------- input / buttons
-const click = (id, fn) => $(id).addEventListener('click', () => { audio.init(); audio.ui(); fn(); });
-click('btn-play', () => startGame());
+const click = (id, fn) => (typeof id === 'string' ? $(id) : id).addEventListener('click', () => { audio.init(); audio.ui(); fn(); });
+for (const b of document.querySelectorAll('.diff')) click(b, () => startGame(undefined, +b.dataset.count));
 click('btn-howto', () => { $('howto').classList.toggle('hidden'); $('settings').classList.add('hidden'); });
 click('btn-settings', () => { $('settings').classList.toggle('hidden'); $('howto').classList.add('hidden'); });
 click('btn-pause', () => setState('paused'));
@@ -144,6 +149,8 @@ click('btn-restart', () => startGame());
 click('btn-restart2', () => startGame());
 click('btn-mainmenu', () => { newFace(); setState('menu'); });
 click('btn-hint', hint);
+$('loop-small').addEventListener('click', () => pop.setLoop('small'));
+$('loop-large').addEventListener('click', () => pop.setLoop('large'));
 click('btn-pour', startPour);
 click('btn-serve', startDrink);
 click('btn-skip', () => drink.skip());
@@ -159,6 +166,11 @@ window.addEventListener('keydown', (e) => {
     else if (game.state === 'paused') setState('playing');
   }
   if ((e.key === 'h' || e.key === 'H') && game.state === 'playing') hint();
+  if (game.state === 'playing') {
+    if (e.key === '1') pop.setLoop('small');
+    if (e.key === '2') pop.setLoop('large');
+    if (e.key === 'q' || e.key === 'Q') pop.setLoop(extractor.size === 'small' ? 'large' : 'small');
+  }
   if (e.code === 'Space') { e.preventDefault(); if (game.state === 'pour') pour.setPouring(true); }
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space' && game.state === 'pour') pour.setPouring(false); });
@@ -198,5 +210,5 @@ newFace(Number(params.get('seed')) || randomSeed());
 ui.hide('loading');
 setState('menu');
 if (DEBUG) {
-  window.game = { game, engine, patient, face, goo, pop, pour, drink, ui, audio, THREE, startGame, startPour, startDrink, showComplete, setState };
+  window.game = { game, engine, patient, face, goo, pop, extractor, pour, drink, ui, audio, THREE, startGame, startPour, startDrink, showComplete, setState };
 }

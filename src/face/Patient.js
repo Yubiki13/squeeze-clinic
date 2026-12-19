@@ -71,7 +71,7 @@ export class Patient {
     this.time = 0;
   }
 
-  newFace(rng) {
+  newFace(rng, target = 0) {
     for (const p of this.pimples) { if (p.patch) { this.mesh.remove(p.patch); p.patch.geometry.dispose(); } }
     if (!this.candidates) {
       const ray = new THREE.Ray();
@@ -87,8 +87,8 @@ export class Patient {
       };
       this.candidates = sampleSurface(this.geometry, makeRng(424242), 12000, visible);
     } // fixed so a seed always gives the same face
-    const canPlace = (pos, n, halo) => patchOk(this.bvh, this.geometry, pos, n, Math.max(halo * 1.1, 0.03));
-    this.pimples = generatePimples(rng, this.candidates, { canPlace });
+    const canPlace = (pos, n, halo) => patchOk(this.bvh, this.geometry, pos, n, Math.max(halo * 1.1, halo > 0.065 ? 0.135 : 0.06));
+    this.pimples = generatePimples(rng, this.candidates, { canPlace, target });
     for (const p of this.pimples) this.mesh.add(buildPatch(this.bvh, this.geometry, p, this.patchMaterial));
     this.hint = 0;
     this.syncUniforms();

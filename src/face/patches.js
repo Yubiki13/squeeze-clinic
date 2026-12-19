@@ -26,9 +26,12 @@ function surfaceSample(bvh, geometry, point, target) {
   return target;
 }
 
+// patches must be wide enough for the extractor loop's ring dent
 export function patchRadius(p) {
-  if (p.typeKey === 'blackhead') return p.r * 3.2;
-  return Math.max(p.haloR * 1.1, p.r * 3.0);
+  const small = p.typeKey === 'blackhead' || p.typeKey === 'papule';
+  const loopRoom = (small ? 0.0023 * 1.55 : 0.0048 * 1.4) / 0.05;
+  if (p.typeKey === 'blackhead') return Math.max(p.r * 3.2, loopRoom);
+  return Math.max(p.haloR * 1.1, p.r * 3.0, loopRoom);
 }
 
 /** Check that a patch at this spot would not straddle a UV seam / fold. */
@@ -51,7 +54,7 @@ export function patchOk(bvh, geometry, center, normal, radius) {
 
 export function buildPatch(bvh, geometry, p, material) {
   const R = patchRadius(p);
-  const rings = p.typeKey === 'blackhead' ? 9 : p.typeKey === 'cyst' ? 18 : 14;
+  const rings = p.typeKey === 'blackhead' ? 13 : p.typeKey === 'cyst' ? 20 : 18;
   const segs = p.typeKey === 'blackhead' ? 22 : 40;
   const n = p.normal;
   const t = new THREE.Vector3().crossVectors(n, Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
@@ -121,13 +124,21 @@ export function heightAt(p, r, th, time) {
   swell *= 1 + 0.4 * pr;
   let dimple = 0;
   if (pr > 0) {
-    const dist = Math.max(p.r * 2.0, 1.2 * 0.02);
-    const sig = dist * 0.42;
-    for (const off of [0, Math.PI]) {
-      const ang = p.dimpleAngle + off;
-      const dx = x * Math.cos(th) - dist * Math.cos(ang);
-      const dy = x * Math.sin(th) - dist * Math.sin(ang);
-      dimple -= Math.exp(-(dx * dx + dy * dy) / (2 * sig * sig)) * dist * 0.28 * pr;
+    if (p.loopR) {
+      // the extractor loop presses a ring into the skin and forces the contents up
+      const Rm = p.loopR, sig = Rm * 0.16 + 0.006;
+      dimple -= Math.exp(-((x - Rm) ** 2) / (2 * sig * sig)) * Rm * 0.3 * pr;
+      dimple += bell(x / Rm) * Rm * 0.12 * pr;
+      dome *= 1 + 0.35 * pr;
+    } else {
+      const dist = Math.max(p.r * 2.0, 1.2 * 0.02);
+      const sig = dist * 0.42;
+      for (const off of [0, Math.PI]) {
+        const ang = p.dimpleAngle + off;
+        const dx = x * Math.cos(th) - dist * Math.cos(ang);
+        const dy = x * Math.sin(th) - dist * Math.sin(ang);
+        dimple -= Math.exp(-(dx * dx + dy * dy) / (2 * sig * sig)) * dist * 0.28 * pr;
+      }
     }
     // tremble of the stressed skin
     dome *= 1 + Math.sin(time * 47 + p.seed * 9) * 0.04 * pr;

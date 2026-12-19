@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Squeeze Clinic — 3D Pimple Popping Simulator</title>
+  <title>Squeeze Clinic: Extractor Edition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23e8a08f'/%3E%3Ccircle cx='32' cy='30' r='9' fill='%23f6e6a8'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
@@ -35,10 +35,15 @@
   <!-- Main menu -->
   <section id="menu" class="screen">
     <div class="menu-card">
-      <div class="eyebrow">3D Pimple Popping Simulator</div>
+      <div class="eyebrow">Extractor Edition</div>
       <h1>Squeeze<br />Clinic</h1>
-      <p class="lede">Gerald has a big date tonight and a face full of problems. Find every blemish, squeeze it out, keep the goods — someone is thirsty.</p>
-      <button id="btn-play" class="btn primary big">Play</button>
+      <p class="lede">Gerald has a big date tonight and a face full of problems. No more fingers: zoom in on every blemish and pop it properly with a steel extractor. Keep the goods — someone is thirsty.</p>
+      <div class="eyebrow" style="margin-top:4px">Choose difficulty</div>
+      <div class="diff-row">
+        <button class="btn primary diff" data-count="10"><b>Easy</b><span>10 pimples</span></button>
+        <button class="btn primary diff" data-count="18"><b>Medium</b><span>18 pimples</span></button>
+        <button class="btn primary diff" data-count="27"><b>Hard</b><span>27 pimples</span></button>
+      </div>
       <div class="menu-row">
         <button id="btn-howto" class="btn ghost">How to play</button>
         <button id="btn-settings" class="btn ghost">Settings</button>
@@ -48,7 +53,10 @@
           <li><b>Left-drag</b> on skin — rotate the head</li>
           <li><b>Scroll</b> — zoom (zooms toward your cursor)</li>
           <li><b>Right-drag</b> / <b>Shift-drag</b> — pan</li>
-          <li><b>Press &amp; hold</b> on a pimple — squeeze until it pops</li>
+          <li><b>Zoom in close</b> — the extractor only reaches when you're near the skin</li>
+          <li><b>Centre the loop</b> over a pimple (it turns green), then <b>press &amp; hold</b> to push</li>
+          <li><b>Keep still</b> while pushing, or the loop slips</li>
+          <li><b>1</b> small loop (blackheads, clusters, whiteheads) · <b>2</b> large loop (pustules, cysts) · <b>Q</b> swap</li>
           <li><b>H</b> — scan for remaining pimples &nbsp; <b>Esc</b> — pause</li>
         </ul>
         <p class="muted small">Blackheads are tiny. Zoom in on the nose, chin and behind the ears.</p>
@@ -76,6 +84,13 @@
         <div class="progress"><i id="hud-progress"></i></div>
       </div>
       <div class="chip region"><div class="chip-label">Area</div><div id="hud-region" class="chip-value small">—</div></div>
+      <div class="chip tool-chip">
+        <div class="chip-label">Extractor</div>
+        <div class="loop-pick">
+          <button id="loop-small" class="loop-btn active" title="Small loop (1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg><span>1</span></button>
+          <button id="loop-large" class="loop-btn" title="Large loop (2)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><span>2</span></button>
+        </div>
+      </div>
       <div class="hud-buttons">
         <button id="btn-hint" class="btn icon" title="Scan for pimples (H)">
           <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
@@ -118,7 +133,7 @@
     <div id="pressure" class="pressure hidden">
       <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle id="pressure-arc" class="arc" cx="40" cy="40" r="32"/></svg>
     </div>
-    <div class="hint-line muted small" id="controls-hint">Drag to rotate · Scroll to zoom · Hold on a pimple to squeeze · H to scan</div>
+    <div class="hint-line muted small" id="controls-hint">Drag to rotate · Scroll to zoom in · Centre the loop and hold to pop · 1/2 loop size · H to scan</div>
   </section>
 
   <!-- Pause -->

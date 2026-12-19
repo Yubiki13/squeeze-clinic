@@ -58,7 +58,7 @@ export function sampleSurface(geometry, rng, count = 9000, visible = null) {
 }
 
 /** Generate a randomized set of pimples (positions in model space). */
-export function generatePimples(rng, candidates, { canPlace } = {}) {
+export function generatePimples(rng, candidates, { canPlace, target = 0 } = {}) {
   const list = [];
   const counts = {
     blackhead: rng.int(7, 9), whitehead: rng.int(5, 7), pustule: rng.int(3, 4), cyst: rng.int(1, 2),
@@ -121,6 +121,23 @@ export function generatePimples(rng, candidates, { canPlace } = {}) {
   }
   for (let i = 0; i < counts.whitehead; i++) { const c = pickCandidate(null, 3.6 * MM); if (c) make('whitehead', c); }
   for (let i = 0; i < counts.blackhead; i++) { const c = pickCandidate(REGION_PREF.blackhead, 2 * MM); if (c) make('blackhead', c); }
+  if (target > 0) {
+    // difficulty: top up with small pimples, or thin out while keeping one of each type
+    const fill = ['whitehead', 'blackhead', 'whitehead', 'pustule', 'blackhead'];
+    for (let k = 0, tries = 0; list.length < target && tries < 200; tries++) {
+      const type = fill[k % fill.length];
+      const c = pickCandidate(type === 'blackhead' ? REGION_PREF.blackhead : type === 'pustule' ? REGION_PREF.pustule : null, (type === 'pustule' ? 7 : type === 'blackhead' ? 2 : 3.6) * MM);
+      if (c) { make(type, c); k++; }
+    }
+    if (list.length > target) {
+      const keep = new Set();
+      for (const type of ['cyst', 'pustule', 'whitehead', 'blackhead', 'papule']) { const q = list.find((x) => x.typeKey === type); if (q && keep.size < target) keep.add(q); }
+      const rest = list.filter((x) => !keep.has(x));
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      list.splice(0, list.length, ...keep, ...rest.slice(0, target - keep.size));
+    }
+    list.forEach((q, i) => { q.id = i; });
+  }
   return list.slice(0, MAXP);
 }
 

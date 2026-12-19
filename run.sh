@@ -7,5 +7,5 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 0.4
 xdg-open "http://127.0.0.1:$PORT/" >/dev/null 2>&1 || echo "Open http://127.0.0.1:$PORT/"
-echo "Squeeze Clinic running at http://127.0.0.1:$PORT/  (Ctrl+C to stop)"
+echo "Squeeze Clinic: Extractor Edition running at http://127.0.0.1:$PORT/  (Ctrl+C to stop)"
 wait $SERVER

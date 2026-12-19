@@ -1,3 +1,11 @@
+# Squeeze Clinic: Extractor Edition
+
+A variant of Squeeze Clinic where you pop every pimple with a steel comedone
+extractor instead of click-and-hold: zoom in close, centre the loop over the pimple,
+pick the right loop size, and hold still while you push.
+
+---
+
 # Squeeze Clinic — 3D pimple popping simulator
 
 A browser game built with Three.js (WebGL). Inspect a scanned 3D head, find every
@@ -7,7 +15,7 @@ and watch Dale drink it.
 ## Run
 
 ```bash
-./run.sh            # serves on http://127.0.0.1:8140 and opens your browser
+./run.sh            # serves on http://127.0.0.1:8141 and opens your browser
 ```
 
 Any static file server works (ES modules + import map, no build step). It must be
@@ -20,7 +28,8 @@ served over http — opening `index.html` from disk won't load the modules.
 | Left-drag | Rotate around the head |
 | Scroll | Zoom (toward the cursor) |
 | Right-drag / Shift-drag | Pan |
-| Press & hold on a pimple | Squeeze until it pops (cysts and some pustules take several squeezes) |
+| Zoom in, centre the loop, press & hold | Push the extractor in until the pimple pops (moving > 30 px slips) |
+| 1 / 2 / Q | Small loop / large loop / swap |
 | H | Scan: highlights the remaining pimples (18 s cooldown) |
 | Esc | Pause |
 | Hold mouse / Space | Pour (step 2) |

@@ -21,10 +21,16 @@ export class UI {
     this.el.progress.style.width = `${total ? (popped / total) * 100 : 0}%`;
   }
   region(name) { this.el.region.textContent = name || '—'; }
-  hover(text, x, y) {
+  hover(text, x, y, kind = 'info') {
     const h = this.el.hover;
     if (!text) { h.classList.add('hidden'); return; }
-    h.textContent = text; h.style.left = `${x}px`; h.style.top = `${y}px`; h.classList.remove('hidden');
+    if (h.textContent !== text) h.textContent = text;
+    h.style.left = `${x}px`; h.style.top = `${y}px`;
+    h.className = `hover-tag ${kind}`;
+  }
+  toolChip(size) {
+    $('loop-small').classList.toggle('active', size === 'small');
+    $('loop-large').classList.toggle('active', size === 'large');
   }
   pressure(v, x, y) {
     const p = this.el.pressure;
